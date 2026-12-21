@@ -43,10 +43,18 @@ async function sendOrder(e){
  if(!Object.keys(cart).length){alert('Спочатку додайте товар у кошик.');return}
  const button=document.querySelector('#order .submit');
  const payload={
-  customer:{name:document.getElementById('name').value.trim(),phone:document.getElementById('phone').value.trim(),delivery:document.getElementById('deliveryMethod').value,city:document.getElementById('city').value.trim(),branch:document.getElementById('branch').value.trim(),comment:document.getElementById('comment').value.trim()},
-  items:Object.entries(cart).map(([k,q])=>({name:products[k].name,price:products[k].price,quantity:q,url:products[k].url})),
-  total:Object.entries(cart).reduce((sum,[k,q])=>sum+products[k].price*q,0)
- };
+  name:document.getElementById('name').value.trim(),
+  phone:document.getElementById('phone').value.trim(),
+  deliveryMethod:document.getElementById('deliveryMethod').value,
+  city:document.getElementById('city').value.trim(),
+  branch:document.getElementById('branch').value.trim(),
+  comment:document.getElementById('comment').value.trim(),
+  items:Object.entries(cart).map(([k,q])=>({
+    name:products[k].name,
+    price:products[k].price,
+    quantity:q
+  }))
+};
  button.disabled=true;button.textContent='Надсилаємо замовлення…';
  try{
   const response=await fetch('/.netlify/functions/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
