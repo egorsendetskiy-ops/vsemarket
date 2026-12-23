@@ -16,7 +16,27 @@ section{padding:48px 0}.section-head{display:flex;align-items:end;justify-conten
 footer{background:#0b162a;color:#fff;padding:34px 0;margin-top:20px}.foot{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}.foot p{color:#b8c5d7;font-size:13px;margin:8px 0 0}.footnote{border-top:1px solid #ffffff1b;margin-top:25px;padding-top:17px;color:#8190a5;font-size:12px}
 .drawer{position:fixed;inset:0;background:#071326a8;display:none;z-index:20;justify-content:flex-end}.drawer.open{display:flex}.panel{background:#fff;width:min(100%,500px);height:100%;overflow:auto;padding:22px;box-shadow:-15px 0 50px #0002}.paneltop{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:13px}.paneltop h2{margin:0;font-size:23px}.close{border:0;background:#edf1f6;border-radius:10px;padding:9px 13px;font-size:18px}.item{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:15px 0}.item small{display:block;color:var(--muted);margin-top:4px}.qty{display:flex;align-items:center;gap:8px;white-space:nowrap}.qty button{border:0;border-radius:8px;padding:6px 10px;background:#edf1f6;font-weight:800}.total{font-size:22px;font-weight:900;margin:18px 0}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.field.full{grid-column:1/-1}label{display:block;font-size:12px;font-weight:800;margin:12px 0 6px}input,select,textarea{width:100%;padding:12px;border:1px solid #d6dde6;border-radius:11px;font:inherit;background:#fff;outline:none}input:focus,select:focus,textarea:focus{border-color:#8ba8d0}.formhint{background:#fff6e9;color:#79552e;border-radius:11px;padding:12px;font-size:12px;line-height:1.5;margin:14px 0}.submit{width:100%;border:0;background:var(--orange);color:#17243b;border-radius:12px;padding:14px;font-weight:900;font-size:15px}.subtle{font-size:12px;color:var(--muted);line-height:1.5}
 @media(max-width:800px){.navlinks{display:none}.products{grid-template-columns:repeat(2,minmax(0,1fr))}.delivery{grid-template-columns:1fr}.hero{padding:52px 0 68px}}@media(max-width:560px){.wrap{width:min(100% - 26px,1180px)}.topline .wrap{justify-content:center;text-align:center}.nav{height:66px}.brand{font-size:22px}.brandmark{width:35px;height:35px}.hero h1{letter-spacing:-1.2px}.benefits{grid-template-columns:1fr;gap:9px}.benefit{padding:13px}.section-head{display:block}.section-head h2{font-size:26px}.products{gap:11px}.info{padding:12px}.info h3{font-size:14px}.desc{font-size:12px;min-height:52px}.price{font-size:19px}.photo img{aspect-ratio:1/1}.delivery-points{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:16px}}
-</style>
+</style> 
+ #chips{display:block;margin-bottom:22px}
+.category-dropdown{position:relative}
+.category-dropdown summary{list-style:none;cursor:pointer;background:#1b3154;color:#fff;padding:14px 18px;border-radius:13px;font-weight:800}
+.category-dropdown summary::-webkit-details-marker{display:none}
+.category-dropdown summary:after{content:"⌄";float:right}
+.category-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:13px;max-height:320px;overflow-y:auto}
+.category-options .chip{border-radius:10px;text-align:left}
+.card .desc{display:none}
+.card .photo,.card h3{cursor:pointer}
+.product-modal{display:none;position:fixed;inset:0;z-index:30;background:#071326bb;padding:15px;overflow-y:auto;align-items:center;justify-content:center}
+.product-modal.open{display:flex}
+.product-detail{width:min(100%,650px);max-height:95vh;overflow-y:auto;background:#fff;border-radius:20px;padding:18px}
+.product-detail-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.product-gallery{position:relative;text-align:center;background:#f5f7fb;border-radius:14px;overflow:hidden}
+.product-gallery img{width:100%;height:320px;object-fit:contain}
+.gallery-btn{border:0;border-radius:50%;background:#1b3154;color:white;width:40px;height:40px;font-size:22px}
+.gallery-controls{display:flex;align-items:center;justify-content:center;gap:20px;padding:10px}
+.product-detail h2{font-size:21px}
+.product-description{color:#536176;line-height:1.65;white-space:pre-line}
+@media(max-width:560px){.category-options{grid-template-columns:1fr}.product-detail{padding:12px}.product-gallery img{height:260px}}
 </head>
 <body>
 <div class="topline"><div class="wrap"><span>✨ Вигідні покупки для всієї родини</span><span><strong>Доставка по всій Україні</strong> · Оплата при отриманні</span></div></div>
@@ -37,39 +57,86 @@ function esc(value){
 
 function renderCategories(){
  const categories=[...new Set(products.map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'uk'));
- document.getElementById('chips').innerHTML=
-  `<button class="chip active" data-cat="Усі товари" onclick="setCategory(this)">Усі товари</button>`+
-  categories.map(cat=>`<button class="chip" data-cat="${esc(cat)}" onclick="setCategory(this)">${esc(cat)}</button>`).join('');
+ document.getElementById('chips').innerHTML=`
+  <details class="category-dropdown">
+   <summary id="categoryTitle">${esc(activeCategory)}</summary>
+   <div class="category-options">
+    <button class="chip ${activeCategory==='Усі товари'?'active':''}" data-cat="Усі товари" onclick="setCategory(this)">Усі товари</button>
+    ${categories.map(cat=>`<button class="chip ${activeCategory===cat?'active':''}" data-cat="${esc(cat)}" onclick="setCategory(this)">${esc(cat)}</button>`).join('')}
+   </div>
+  </details>`;
 }
 
 function setCategory(btn){
  activeCategory=btn.dataset.cat;
- document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('active',x===btn));
+ document.getElementById('categoryTitle').textContent=activeCategory;
+ document.querySelectorAll('.category-options .chip').forEach(x=>x.classList.toggle('active',x===btn));
+ document.querySelector('.category-dropdown').open=false;
  renderProducts();
 }
 
 function renderProducts(){
  const q=document.getElementById('search').value.trim().toLocaleLowerCase('uk');
  let list=products.map((p,i)=>({...p,index:i})).filter(p=>
-  (activeCategory==='Усі товари'||p.category===activeCategory)&&
+  (activeCategory==='Усі товары'||p.category===activeCategory)&&
   (`${p.name} ${p.description} ${p.category}`.toLocaleLowerCase('uk').includes(q))
  );
  const sort=document.getElementById('sort').value;
  if(sort==='cheap')list.sort((a,b)=>a.price-b.price);
  if(sort==='expensive')list.sort((a,b)=>b.price-a.price);
-
  document.getElementById('products').innerHTML=list.length?
   list.map(p=>`<article class="card">
-   <div class="photo"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy"><span class="tag">Товар OTD</span></div>
+   <div class="photo" onclick="openProduct(${p.index})"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy"><span class="tag">Товар OTD</span></div>
    <div class="info">
     <div class="category">${esc(p.category)}</div>
-    <h3>${esc(p.name)}</h3>
-    <p class="desc">${esc(p.description)}</p>
+    <h3 onclick="openProduct(${p.index})">${esc(p.name)}</h3>
     <div class="price-row"><span class="price">${Number(p.price).toLocaleString('uk-UA')} грн</span></div>
     <button class="buy" onclick="add(${p.index})">Додати до кошика</button>
    </div>
   </article>`).join(''):
   '<div class="empty">За вашим запитом товарів не знайдено. Спробуйте іншу назву або категорію.</div>';
+}
+
+let currentProductPhotos=[];
+let currentProductPhoto=0;
+
+function openProduct(i){
+ const p=products[i];
+ currentProductPhotos=[...new Set([p.image,...(Array.isArray(p.images)?p.images:[])].filter(Boolean))];
+ currentProductPhoto=0;
+ const photos=currentProductPhotos;
+ document.getElementById('productModal').innerHTML=`
+  <div class="product-detail" onclick="event.stopPropagation()">
+   <div class="product-detail-top">
+    <strong>Інформація про товар</strong>
+    <button class="close" onclick="closeProduct()">✕</button>
+   </div>
+   <div class="product-gallery">
+    <img id="productMainImage" src="${esc(photos[0]||'')}" alt="${esc(p.name)}">
+   </div>
+   <div class="gallery-controls">
+    <button class="gallery-btn" onclick="changeProductPhoto(-1)">‹</button>
+    <span id="photoCounter">1 / ${photos.length}</span>
+    <button class="gallery-btn" onclick="changeProductPhoto(1)">›</button>
+   </div>
+   <div class="category">${esc(p.category)}</div>
+   <h2>${esc(p.name)}</h2>
+   <div class="price">${Number(p.price).toLocaleString('uk-UA')} грн</div>
+   <p class="product-description">${esc(p.description||'Опис товару уточнюється.')}</p>
+   <button class="buy" onclick="add(${i});closeProduct()">Додати до кошика</button>
+  </div>`;
+ document.getElementById('productModal').classList.add('open');
+}
+
+function changeProductPhoto(direction){
+ if(!currentProductPhotos.length)return;
+ currentProductPhoto=(currentProductPhoto+direction+currentProductPhotos.length)%currentProductPhotos.length;
+ document.getElementById('productMainImage').src=currentProductPhotos[currentProductPhoto];
+ document.getElementById('photoCounter').textContent=(currentProductPhoto+1)+' / '+currentProductPhotos.length;
+}
+
+function closeProduct(){
+ document.getElementById('productModal').classList.remove('open');
 }
 
 function add(i){cart[i]=(cart[i]||0)+1;renderCart();openCart()}
