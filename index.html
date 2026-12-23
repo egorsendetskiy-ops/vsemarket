@@ -36,6 +36,96 @@ footer{background:#0b162a;color:#fff;padding:34px 0;margin-top:20px}.foot{displa
 .product-detail h2{font-size:21px}
 .product-description{color:#536176;line-height:1.65;white-space:pre-line}
 @media(max-width:560px){.category-options{grid-template-columns:1fr}.product-detail{padding:12px}.product-gallery img{height:260px}} 
+/* Новый каталог VseMarket */
+.category-groups{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+ margin-bottom:18px;
+}
+.category-tile{
+ border:1px solid var(--line);
+ border-radius:14px;
+ overflow:hidden;
+ background:#fff;
+ cursor:pointer;
+ text-align:left;
+ padding:0;
+ color:var(--ink);
+}
+.category-tile img{
+ width:100%;
+ height:115px;
+ object-fit:cover;
+ display:block;
+}
+.category-tile span{
+ display:block;
+ padding:12px;
+ font-weight:800;
+ font-size:14px;
+}
+.category-tile.active{
+ outline:3px solid #f28b24;
+}
+.subcategory-list{
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ margin:0 0 18px;
+}
+.subcategory-list button{
+ border:1px solid var(--line);
+ background:#fff;
+ border-radius:10px;
+ padding:9px 13px;
+ color:var(--ink);
+ font-weight:700;
+ cursor:pointer;
+}
+.subcategory-list button.active{
+ background:var(--navy);
+ color:#fff;
+}
+.catalog-back{
+ margin-bottom:12px;
+ border:0;
+ background:transparent;
+ color:var(--navy);
+ font-weight:800;
+ padding:8px 0;
+ cursor:pointer;
+}
+.pagination{
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:7px;
+ margin:24px 0;
+}
+.pagination button{
+ min-width:38px;
+ height:38px;
+ border:1px solid var(--line);
+ border-radius:9px;
+ background:#fff;
+ color:var(--ink);
+ font-weight:800;
+ cursor:pointer;
+}
+.pagination button.active{
+ background:var(--navy);
+ color:#fff;
+}
+.pagination button:disabled{
+ opacity:.35;
+ cursor:default;
+}
+@media(max-width:420px){
+ .category-tile img{height:90px}
+ .category-tile span{font-size:12px;padding:9px}
+}
 </style>
 </head>
 <body>
