@@ -28,17 +28,67 @@ footer{background:#0b162a;color:#fff;padding:34px 0;margin-top:20px}.foot{displa
 <footer><div class="wrap"><div class="foot"><div><a class="brand" href="#top"><span class="brandmark">🛍</span><span>Vse<span>Market</span></span></a><p>Все, що потрібно — в одному місці!</p></div><div><strong>Покупки онлайн</strong><p>Каталог · Кошик · Оформлення замовлення</p></div></div><div class="footnote">© 2026 VseMarket. Усі права захищені.</div></div></footer>
 <div class="drawer" id="drawer" onclick="if(event.target===this)closeCart()"><div class="panel"><div class="paneltop"><h2>Ваш кошик</h2><button class="close" onclick="closeCart()" aria-label="Закрити">✕</button></div><div id="items"></div><div class="total" id="total">Разом: 0 грн</div><form id="order" onsubmit="sendOrder(event)"><h3>Оформлення замовлення</h3><div class="formgrid"><div class="field full"><label for="name">Ім’я та прізвище</label><input id="name" required autocomplete="name" placeholder="Як до вас звертатися"></div><div class="field full"><label for="phone">Номер телефону</label><input id="phone" required type="tel" autocomplete="tel" placeholder="+380..."></div><div class="field"><label for="deliveryMethod">Служба доставки</label><select id="deliveryMethod"><option>Нова пошта</option><option>Укрпошта</option></select></div><div class="field"><label for="city">Місто</label><input id="city" required autocomplete="address-level2" placeholder="Ваше місто"></div><div class="field full"><label for="branch">Номер відділення / поштомата</label><input id="branch" required placeholder="Наприклад, відділення №1"></div><div class="field full"><label for="comment">Коментар (необов’язково)</label><textarea id="comment" rows="2" placeholder="Додаткова інформація"></textarea></div></div><div class="formhint">Оплата при отриманні. Після оформлення замовлення ми отримаємо його в Telegram та зв’яжемося для підтвердження наявності.</div><button class="submit" type="submit">Підтвердити замовлення</button></form></div></div>
 <script>
-const products=[
- {name:"Портативна акумуляторна кавоварка HX80 All-in-One",price:1388,category:"Для дому",description:"Кавоварка з кавомолкою та 7 ступенями помелу. Акумулятор 1300 мА·год.",image:"https://otd.com.ua/img/6893209/1?v=1ivwfxb&w=800",url:"https://otd.com.ua/product/6893209",tag:"Цікава знахідка"},
- {name:"Електробритва чоловіча 6D Shaver",price:659,category:"Краса та догляд",description:"Акумуляторна роторна бритва з LED-дисплеєм та USB-зарядкою.",image:"https://otd.com.ua/img/6839097/1?v=1kvpwas&w=800",url:"https://otd.com.ua/product/6839097",tag:"Популярний товар"}
-];
+let products=[];
 let cart={},activeCategory="Усі товари";
-function setCategory(btn){activeCategory=btn.dataset.cat;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('active',x===btn));renderProducts()}
-function renderProducts(){let q=document.getElementById('search').value.trim().toLocaleLowerCase('uk');let list=products.map((p,i)=>({...p,index:i})).filter(p=>(activeCategory==='Усі товари'||p.category===activeCategory)&&(`${p.name} ${p.description} ${p.category}`.toLocaleLowerCase('uk').includes(q)));let sort=document.getElementById('sort').value;if(sort==='cheap')list.sort((a,b)=>a.price-b.price);if(sort==='expensive')list.sort((a,b)=>b.price-a.price);document.getElementById('products').innerHTML=list.length?list.map(p=>`<article class="card"><div class="photo"><img src="${p.image}" alt="${p.name}" loading="lazy"><span class="tag">${p.tag}</span></div><div class="info"><div class="category">${p.category}</div><h3>${p.name}</h3><p class="desc">${p.description}</p><div class="price-row"><span class="price">${p.price.toLocaleString('uk-UA')} грн</span></div><button class="buy" onclick="add(${p.index})">Додати до кошика</button></div></article>`).join(''):'<div class="empty">За вашим запитом товарів не знайдено. Спробуйте іншу назву або категорію.</div>'}
+
+function esc(value){
+ return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderCategories(){
+ const categories=[...new Set(products.map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'uk'));
+ document.getElementById('chips').innerHTML=
+  `<button class="chip active" data-cat="Усі товари" onclick="setCategory(this)">Усі товари</button>`+
+  categories.map(cat=>`<button class="chip" data-cat="${esc(cat)}" onclick="setCategory(this)">${esc(cat)}</button>`).join('');
+}
+
+function setCategory(btn){
+ activeCategory=btn.dataset.cat;
+ document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('active',x===btn));
+ renderProducts();
+}
+
+function renderProducts(){
+ const q=document.getElementById('search').value.trim().toLocaleLowerCase('uk');
+ let list=products.map((p,i)=>({...p,index:i})).filter(p=>
+  (activeCategory==='Усі товари'||p.category===activeCategory)&&
+  (`${p.name} ${p.description} ${p.category}`.toLocaleLowerCase('uk').includes(q))
+ );
+ const sort=document.getElementById('sort').value;
+ if(sort==='cheap')list.sort((a,b)=>a.price-b.price);
+ if(sort==='expensive')list.sort((a,b)=>b.price-a.price);
+
+ document.getElementById('products').innerHTML=list.length?
+  list.map(p=>`<article class="card">
+   <div class="photo"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy"><span class="tag">Товар OTD</span></div>
+   <div class="info">
+    <div class="category">${esc(p.category)}</div>
+    <h3>${esc(p.name)}</h3>
+    <p class="desc">${esc(p.description)}</p>
+    <div class="price-row"><span class="price">${Number(p.price).toLocaleString('uk-UA')} грн</span></div>
+    <button class="buy" onclick="add(${p.index})">Додати до кошика</button>
+   </div>
+  </article>`).join(''):
+  '<div class="empty">За вашим запитом товарів не знайдено. Спробуйте іншу назву або категорію.</div>';
+}
+
 function add(i){cart[i]=(cart[i]||0)+1;renderCart();openCart()}
 function change(i,d){cart[i]=(cart[i]||0)+d;if(cart[i]<=0)delete cart[i];renderCart()}
-function renderCart(){let n=Object.values(cart).reduce((a,b)=>a+b,0),total=0,out='';document.getElementById('count').textContent=n;for(const [k,q] of Object.entries(cart)){let p=products[k];total+=p.price*q;out+=`<div class="item"><div><strong>${p.name}</strong><small>${p.price.toLocaleString('uk-UA')} грн × ${q}</small></div><div class="qty"><button type="button" onclick="change(${k},-1)" aria-label="Зменшити">−</button>${q}<button type="button" onclick="change(${k},1)" aria-label="Збільшити">+</button></div></div>`}document.getElementById('items').innerHTML=out||'<p class="subtle">Кошик поки порожній. Додайте товар із каталогу.</p>';document.getElementById('total').textContent='Разом: '+total.toLocaleString('uk-UA')+' грн'}
-function openCart(){document.getElementById('drawer').classList.add('open');renderCart()}function closeCart(){document.getElementById('drawer').classList.remove('open')}
+
+function renderCart(){
+ let n=Object.values(cart).reduce((a,b)=>a+b,0),total=0,out='';
+ document.getElementById('count').textContent=n;
+ for(const [k,q] of Object.entries(cart)){
+  let p=products[k];total+=p.price*q;
+  out+=`<div class="item"><div><strong>${esc(p.name)}</strong><small>${p.price.toLocaleString('uk-UA')} грн × ${q}</small></div><div class="qty"><button type="button" onclick="change(${k},-1)" aria-label="Зменшити">−</button>${q}<button type="button" onclick="change(${k},1)" aria-label="Збільшити">+</button></div></div>`;
+ }
+ document.getElementById('items').innerHTML=out||'<p class="subtle">Кошик поки порожній. Додайте товар із каталогу.</p>';
+ document.getElementById('total').textContent='Разом: '+total.toLocaleString('uk-UA')+' грн';
+}
+
+function openCart(){document.getElementById('drawer').classList.add('open');renderCart()}
+function closeCart(){document.getElementById('drawer').classList.remove('open')}
+
 async function sendOrder(e){
  e.preventDefault();
  if(!Object.keys(cart).length){alert('Спочатку додайте товар у кошик.');return}
@@ -51,11 +101,11 @@ async function sendOrder(e){
   branch:document.getElementById('branch').value.trim(),
   comment:document.getElementById('comment').value.trim(),
   items:Object.entries(cart).map(([k,q])=>({
-    name:products[k].name,
-    price:products[k].price,
-    quantity:q
+   name:products[k].name,
+   price:products[k].price,
+   quantity:q
   }))
-};
+ };
  button.disabled=true;button.textContent='Надсилаємо замовлення…';
  try{
   const response=await fetch('/.netlify/functions/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
@@ -66,6 +116,29 @@ async function sendOrder(e){
  }catch(err){alert(err.message||'Помилка надсилання. Спробуйте пізніше.');}
  finally{button.disabled=false;button.textContent='Підтвердити замовлення';}
 }
-renderProducts();renderCart();
+
+async function loadCatalog(){
+ const area=document.getElementById('products');
+ area.innerHTML='<div class="empty">Завантажуємо каталог товарів…</div>';
+ try{
+  const response=await fetch('./products.json');
+  if(!response.ok)throw new Error('Не вдалося завантажити products.json');
+  const data=await response.json();
+  const source=Array.isArray(data)?data:data.products;
+  if(!Array.isArray(source))throw new Error('У файлі products.json не знайдено список товарів');
+  products=source.filter(p=>p.available!==false&&Number(p.price)>0&&p.name&&p.image)
+   .map(p=>({...p,price:Number(p.price)}));
+  if(!products.length)throw new Error('У каталозі немає доступних товарів');
+  renderCategories();
+  renderProducts();
+  renderCart();
+ }catch(error){
+  area.innerHTML='<div class="empty">Не вдалося завантажити каталог. Перевірте файл products.json у GitHub.</div>';
+  console.error(error);
+ }
+}
+
+loadCatalog();
+
 </script>
 </body></html>
