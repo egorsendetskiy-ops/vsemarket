@@ -471,7 +471,7 @@ async function sendOrder(e){
  try{
   const response=await fetch('/.netlify/functions/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const result=await response.json().catch(()=>({}));
-  if(!response.ok||!result.ok)throw new Error(result.error||'Не вдалося надіслати замовлення. Спробуйте ще раз.');
+  if(!response.ok)throw new Error(result.error||'Не вдалося надіслати замовлення. Спробуйте ще раз.');
   alert('Дякуємо! Замовлення надіслано. Ми зв’яжемося з вами для підтвердження.');
   cart={};document.getElementById('order').reset();renderCart();closeCart();
  }catch(err){alert(err.message||'Помилка надсилання. Спробуйте пізніше.');}
