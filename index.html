@@ -78,7 +78,7 @@ function setCategory(btn){
 function renderProducts(){
  const q=document.getElementById('search').value.trim().toLocaleLowerCase('uk');
  let list=products.map((p,i)=>({...p,index:i})).filter(p=>
-  (activeCategory==='Усі товары'||p.category===activeCategory)&&
+  (activeCategory==='Усі товари'||p.category===activeCategory)&&
   (`${p.name} ${p.description} ${p.category}`.toLocaleLowerCase('uk').includes(q))
  );
  const sort=document.getElementById('sort').value;
