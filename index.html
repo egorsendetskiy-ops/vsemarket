@@ -342,12 +342,42 @@ function renderProducts(page=1){
   document.getElementById('products').after(pagination);
  }
 
+  let pageButtons='';
+
+ if(totalPages>1){
+  const pageNumbers=[];
+
+  const addPage=n=>{
+   if(n>=1&&n<=totalPages&&!pageNumbers.includes(n)){
+    pageNumbers.push(n);
+   }
+  };
+
+  addPage(1);
+
+  for(let n=currentPage-2;n<=currentPage+2;n++){
+   addPage(n);
+  }
+
+  addPage(totalPages);
+  pageNumbers.sort((a,b)=>a-b);
+
+  let previous=0;
+
+  pageNumbers.forEach(n=>{
+   if(previous&&n-previous>1){
+    pageButtons+='<span class="page-dots">…</span>';
+   }
+
+   pageButtons+=`<button class="${n===currentPage?'active':''}" onclick="renderProducts(${n})">${n}</button>`;
+   previous=n;
+  });
+ }
+
  pagination.innerHTML=totalPages>1?`
   <div class="pagination">
    <button onclick="renderProducts(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>
-   ${Array.from({length:totalPages},(_,i)=>i+1).map(n=>`
-    <button class="${n===currentPage?'active':''}" onclick="renderProducts(${n})">${n}</button>
-   `).join('')}
+   ${pageButtons}
    <button onclick="renderProducts(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>›</button>
   </div>
   <div style="text-align:center;color:var(--muted);font-size:13px">
