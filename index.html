@@ -153,33 +153,50 @@ function esc(value){
 }
 
 function classifyProduct(p){
- const t=(String(p.name||'')+' '+String(p.category||'')).toLocaleLowerCase('uk');
+ const original=String(p.category||'Інші товари').trim();
+ const c=original.toLocaleLowerCase('uk');
 
- const rules=[
-  ['Побутова техніка','Вентилятори',/вентилят|вентилятор/],
-  ['Побутова техніка','Пилососи',/пилосос|пылесос/],
-  ['Побутова техніка','Проєктори',/проектор|проєктор/],
-  ['Побутова техніка','Кавоварки',/кавовар|кофевар/],
-  ['Побутова техніка','Інша техніка',/технік|електроприлад/],
+ let main='Інші товари';
 
-  ['Товари для дому','Освітлення',/ламп|світильник|освітлен|ліхтар/],
-  ['Товари для дому','Кухонні товари',/кухон|посуд|термос|чайник|блендер/],
-  ['Товари для дому','Текстиль',/плед|ковдр|подуш|рушник|постіль/],
-
-  ['Гаджети','Електроніка',/навушник|колонк|смартфон|телефон|планшет|годинник|радіо/],
-  ['Гаджети','Аксесуари',/кабел|заряд|адаптер|тримач|чохол/],
-
-  ['Краса та догляд','Догляд за собою',/фен|тример|бритв|масажер|манікюр|космет/],
-
-  ['Дитячі товари','Іграшки',/іграш|ігров|танк|машинк|ляльк|конструктор/],
-  ['Дитячі товари','Дитячі товари',/дитяч|дитина|малюк/],
-
-  ['Подарунки','Подарунки та сувеніри',/подар|сувенір|оригінальн/]
- ];
-
- for(const [main,sub,pattern] of rules){
-  if(pattern.test(t))return {main,sub};
+ if(/іграшки для тварин|гребінці для тварин|грумінг|гігієна тварин|відлякувачі тварин|лежанки/.test(c)){
+  main='Товари для тварин';
  }
+ else if(/авто|автомобіл/.test(c)){
+  main='Автотовари';
+ }
+ else if(/дитяч|іграш|ляльк|конструктор|гоночні траси|коляски|манеж|радіокеровані|розвиваючі|дитячі меблі/.test(c)){
+  main='Дитячі товари';
+ }
+ else if(/побутова техніка|техніка для кухні|бутербродниці|вафельниці|вентилятори|газові та електроплити|грилі та електрошашличниці|кавоварки|м'ясорубки|мультиварки|мікрохвильовки|міксери|праски|пилососи|соковитискачі|сушарки для овочів|тостери|фритюрниці|чайники|вакууматори|швейні машинки|обігрівачи|зволожувачі|очищувачі повітря|кухонні комбайни|овочерізки|млинниці|апарат для цукрової вати/.test(c)){
+  main='Побутова техніка';
+ }
+ else if(/краса|догляд за обличчям|догляд за ротовою|косметик|маникюр|педикюр|електробритви|епілятори|трімери|плойки|фени|стайлери|масажери|прилади для здоров|прилади для стрижки|гігієна|ванночкі для ніг/.test(c)){
+  main='Краса та здоровʼя';
+ }
+ else if(/спорт|тренажер|фітнес|еспандер/.test(c)){
+  main='Спорт та фітнес';
+ }
+ else if(/сад|рибалк|пікнік|пляж|туристич|гамак|намет|басейн|надувні круги|садові меблі|вуличні та садові ліхтарі/.test(c)){
+  main='Сад та відпочинок';
+ }
+ else if(/електроінструмент|інструмент|ремонт|зварювальне обладнання|компресори|фарбопульти|вимірювальні прилади|ручний інструмент/.test(c)){
+  main='Інструменти та ремонт';
+ }
+ else if(/одяг|взуття|шкарпетки|рюкзаки|сумки|парасольки|спортивні сумки/.test(c)){
+  main='Одяг та аксесуари';
+ }
+ else if(/подарунки|новий рік|різдво|скарбнички|сувенір/.test(c)){
+  main='Подарунки та свята';
+ }
+ else if(/usb|флешка|комп'ютер|телефон|акумулятор|зарядн|акустичні|навушники|екшн-камери|фотоапарати|проектор|смарт-годинники|годинники|відеоспостереження|інвертор|сонячні панелі|кабелі|перехідники|ігрові приставки|power bank|електроніка|портативні колонки|мережеві фільтри|штативи/.test(c)){
+  main='Гаджети та електроніка';
+ }
+ else if(/освітлення|світильники|лампи|гірлянди|декор|меблі|кухня|посуд|сервірування|текстиль|ванної кімнати|для дому|господарчі товари|прибирання|органайзери|зберігання|каструлі|пательні|кухонне приладдя|пляшки|шейкери|ланчбокси|дзеркала/.test(c)){
+  main='Товари для дому';
+ }
+
+ return {main,sub:original};
+}
 
  const original=String(p.category||'Інші товари').trim();
  if(/дит|іграш/i.test(original))return {main:'Дитячі товари',sub:original};
@@ -207,6 +224,7 @@ function getCategoryGroups(){
 function renderCategories(){
  const area=document.getElementById('chips');
  const groups=getCategoryGroups();
+ const names=Object.keys(groups).sort((a,b)=>a.localeCompare(b,'uk'));
 
  let html=`
   <button class="catalog-back" onclick="showAllProducts()">
@@ -217,9 +235,10 @@ function renderCategories(){
  if(activeMainCategory==='Усі товари'){
   html+=`<div class="category-groups">`;
 
-  Object.entries(groups).forEach(([name,data])=>{
+  names.forEach((name,i)=>{
+   const data=groups[name];
    html+=`
-    <button class="category-tile" onclick="setMainCategory('${esc(name)}')">
+    <button class="category-tile" onclick="setMainCategoryByIndex(${i})">
      ${data.image?`<img src="${esc(data.image)}" alt="${esc(name)}" loading="lazy">`:'<div style="height:115px;display:grid;place-items:center;font-size:38px">🛍️</div>'}
      <span>${esc(name)}</span>
     </button>
@@ -233,10 +252,12 @@ function renderCategories(){
   html+=`<div class="subcategory-list">`;
 
   if(group){
-   Object.keys(group.subs).sort((a,b)=>a.localeCompare(b,'uk')).forEach(sub=>{
+   const subs=Object.keys(group.subs).sort((a,b)=>a.localeCompare(b,'uk'));
+
+   subs.forEach((sub,i)=>{
     html+=`
      <button class="${activeSubcategory===sub?'active':''}"
-      onclick="setSubcategory('${esc(sub)}')">
+      onclick="setSubcategoryByIndex(${i})">
       ${esc(sub)} (${group.subs[sub]})
      </button>
     `;
@@ -248,6 +269,19 @@ function renderCategories(){
 
  area.innerHTML=html;
 }
+
+function setMainCategoryByIndex(i){
+ const names=Object.keys(getCategoryGroups()).sort((a,b)=>a.localeCompare(b,'uk'));
+ if(names[i]!==undefined)setMainCategory(names[i]);
+}
+
+function setSubcategoryByIndex(i){
+ const group=getCategoryGroups()[activeMainCategory];
+ if(!group)return;
+ const subs=Object.keys(group.subs).sort((a,b)=>a.localeCompare(b,'uk'));
+ if(subs[i]!==undefined)setSubcategory(subs[i]);
+}
+
 
 function showAllProducts(){
  activeMainCategory='Усі товари';
