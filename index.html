@@ -198,16 +198,6 @@ function classifyProduct(p){
  return {main,sub:original};
 }
 
- const original=String(p.category||'Інші товари').trim();
- if(/дит|іграш/i.test(original))return {main:'Дитячі товари',sub:original};
- if(/електрон|гаджет|комп'ют/i.test(original))return {main:'Гаджети',sub:original};
- if(/побут|технік/i.test(original))return {main:'Побутова техніка',sub:original};
- if(/дім|будинок|кух/i.test(original))return {main:'Товари для дому',sub:original};
- if(/краса|догляд|здоров/i.test(original))return {main:'Краса та догляд',sub:original};
-
- return {main:'Інші товари',sub:original||'Інші товари'};
-}
-
 function getCategoryGroups(){
  const groups={};
 
