@@ -139,43 +139,167 @@ footer{background:#0b162a;color:#fff;padding:34px 0;margin-top:20px}.foot{displa
 <div class="drawer" id="drawer" onclick="if(event.target===this)closeCart()"><div class="panel"><div class="paneltop"><h2>Ваш кошик</h2><button class="close" onclick="closeCart()" aria-label="Закрити">✕</button></div><div id="items"></div><div class="total" id="total">Разом: 0 грн</div><form id="order" onsubmit="sendOrder(event)"><h3>Оформлення замовлення</h3><div class="formgrid"><div class="field full"><label for="name">Ім’я та прізвище</label><input id="name" required autocomplete="name" placeholder="Як до вас звертатися"></div><div class="field full"><label for="phone">Номер телефону</label><input id="phone" required type="tel" autocomplete="tel" placeholder="+380..."></div><div class="field"><label for="deliveryMethod">Служба доставки</label><select id="deliveryMethod"><option>Нова пошта</option><option>Укрпошта</option></select></div><div class="field"><label for="city">Місто</label><input id="city" required autocomplete="address-level2" placeholder="Ваше місто"></div><div class="field full"><label for="branch">Номер відділення / поштомата</label><input id="branch" required placeholder="Наприклад, відділення №1"></div><div class="field full"><label for="comment">Коментар (необов’язково)</label><textarea id="comment" rows="2" placeholder="Додаткова інформація"></textarea></div></div><div class="formhint">Оплата при отриманні. Після оформлення замовлення ми отримаємо його в Telegram та зв’яжемося для підтвердження наявності.</div><button class="submit" type="submit">Підтвердити замовлення</button></form></div></div>
 <div class="product-modal" id="productModal" onclick="if(event.target===this)closeProduct()"></div><script>
 let products=[];
-let cart={},activeCategory="Усі товари";
+let cart={};
+
+let activeMainCategory='Усі товари';
+let activeSubcategory='Усі товари';
+let currentPage=1;
+const pageSize=10;
 
 function esc(value){
- return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ return String(value??'').replace(/[&<>"']/g,c=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+function classifyProduct(p){
+ const t=(String(p.name||'')+' '+String(p.category||'')).toLocaleLowerCase('uk');
+
+ const rules=[
+  ['Побутова техніка','Вентилятори',/вентилят|вентилятор/],
+  ['Побутова техніка','Пилососи',/пилосос|пылесос/],
+  ['Побутова техніка','Проєктори',/проектор|проєктор/],
+  ['Побутова техніка','Кавоварки',/кавовар|кофевар/],
+  ['Побутова техніка','Інша техніка',/технік|електроприлад/],
+
+  ['Товари для дому','Освітлення',/ламп|світильник|освітлен|ліхтар/],
+  ['Товари для дому','Кухонні товари',/кухон|посуд|термос|чайник|блендер/],
+  ['Товари для дому','Текстиль',/плед|ковдр|подуш|рушник|постіль/],
+
+  ['Гаджети','Електроніка',/навушник|колонк|смартфон|телефон|планшет|годинник|радіо/],
+  ['Гаджети','Аксесуари',/кабел|заряд|адаптер|тримач|чохол/],
+
+  ['Краса та догляд','Догляд за собою',/фен|тример|бритв|масажер|манікюр|космет/],
+
+  ['Дитячі товари','Іграшки',/іграш|ігров|танк|машинк|ляльк|конструктор/],
+  ['Дитячі товари','Дитячі товари',/дитяч|дитина|малюк/],
+
+  ['Подарунки','Подарунки та сувеніри',/подар|сувенір|оригінальн/]
+ ];
+
+ for(const [main,sub,pattern] of rules){
+  if(pattern.test(t))return {main,sub};
+ }
+
+ const original=String(p.category||'Інші товари').trim();
+ if(/дит|іграш/i.test(original))return {main:'Дитячі товари',sub:original};
+ if(/електрон|гаджет|комп'ют/i.test(original))return {main:'Гаджети',sub:original};
+ if(/побут|технік/i.test(original))return {main:'Побутова техніка',sub:original};
+ if(/дім|будинок|кух/i.test(original))return {main:'Товари для дому',sub:original};
+ if(/краса|догляд|здоров/i.test(original))return {main:'Краса та догляд',sub:original};
+
+ return {main:'Інші товари',sub:original||'Інші товари'};
+}
+
+function getCategoryGroups(){
+ const groups={};
+
+ products.forEach(p=>{
+  const c=classifyProduct(p);
+  if(!groups[c.main])groups[c.main]={image:p.image,subs:{}};
+  if(!groups[c.main].image&&p.image)groups[c.main].image=p.image;
+  groups[c.main].subs[c.sub]=(groups[c.main].subs[c.sub]||0)+1;
+ });
+
+ return groups;
 }
 
 function renderCategories(){
- const categories=[...new Set(products.map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'uk'));
- document.getElementById('chips').innerHTML=`
-  <details class="category-dropdown">
-   <summary id="categoryTitle">${esc(activeCategory)}</summary>
-   <div class="category-options">
-    <button class="chip ${activeCategory==='Усі товари'?'active':''}" data-cat="Усі товари" onclick="setCategory(this)">Усі товари</button>
-    ${categories.map(cat=>`<button class="chip ${activeCategory===cat?'active':''}" data-cat="${esc(cat)}" onclick="setCategory(this)">${esc(cat)}</button>`).join('')}
-   </div>
-  </details>`;
+ const area=document.getElementById('chips');
+ const groups=getCategoryGroups();
+
+ let html=`
+  <button class="catalog-back" onclick="showAllProducts()">
+   ← Усі товари
+  </button>
+ `;
+
+ if(activeMainCategory==='Усі товари'){
+  html+=`<div class="category-groups">`;
+
+  Object.entries(groups).forEach(([name,data])=>{
+   html+=`
+    <button class="category-tile" onclick="setMainCategory('${esc(name)}')">
+     ${data.image?`<img src="${esc(data.image)}" alt="${esc(name)}" loading="lazy">`:'<div style="height:115px;display:grid;place-items:center;font-size:38px">🛍️</div>'}
+     <span>${esc(name)}</span>
+    </button>
+   `;
+  });
+
+  html+=`</div>`;
+ }else{
+  const group=groups[activeMainCategory];
+
+  html+=`<div class="subcategory-list">`;
+
+  if(group){
+   Object.keys(group.subs).sort((a,b)=>a.localeCompare(b,'uk')).forEach(sub=>{
+    html+=`
+     <button class="${activeSubcategory===sub?'active':''}"
+      onclick="setSubcategory('${esc(sub)}')">
+      ${esc(sub)} (${group.subs[sub]})
+     </button>
+    `;
+   });
+  }
+
+  html+=`</div>`;
+ }
+
+ area.innerHTML=html;
 }
 
-function setCategory(btn){
- activeCategory=btn.dataset.cat;
- document.getElementById('categoryTitle').textContent=activeCategory;
- document.querySelectorAll('.category-options .chip').forEach(x=>x.classList.toggle('active',x===btn));
- document.querySelector('.category-dropdown').open=false;
+function showAllProducts(){
+ activeMainCategory='Усі товари';
+ activeSubcategory='Усі товари';
+ currentPage=1;
+ renderCategories();
  renderProducts();
 }
 
-function renderProducts(){
+function setMainCategory(name){
+ activeMainCategory=name;
+ activeSubcategory='Усі товари';
+ currentPage=1;
+ renderCategories();
+ renderProducts();
+}
+
+function setSubcategory(name){
+ activeSubcategory=name;
+ currentPage=1;
+ renderCategories();
+ renderProducts();
+}
+
+function renderProducts(page=1){
+ currentPage=page;
+
  const q=document.getElementById('search').value.trim().toLocaleLowerCase('uk');
- let list=products.map((p,i)=>({...p,index:i})).filter(p=>
-  (activeCategory==='Усі товари'||p.category===activeCategory)&&
-  (`${p.name} ${p.description} ${p.category}`.toLocaleLowerCase('uk').includes(q))
- );
+
+ let list=products.map((p,i)=>({...p,index:i})).filter(p=>{
+  const c=classifyProduct(p);
+
+  return (
+   (activeMainCategory==='Усі товари'||c.main===activeMainCategory)&&
+   (activeSubcategory==='Усі товари'||c.sub===activeSubcategory)&&
+   (`${p.name} ${p.description} ${p.category}`.toLocaleLowerCase('uk').includes(q))
+  );
+ });
+
  const sort=document.getElementById('sort').value;
+
  if(sort==='cheap')list.sort((a,b)=>a.price-b.price);
  if(sort==='expensive')list.sort((a,b)=>b.price-a.price);
+
+ const totalPages=Math.ceil(list.length/pageSize);
+ if(totalPages&&currentPage>totalPages)currentPage=totalPages;
+
+ const start=(currentPage-1)*pageSize;
+ const visible=list.slice(start,start+pageSize);
+
  document.getElementById('products').innerHTML=list.length?
-  list.map(p=>`<article class="card">
+  visible.map(p=>`<article class="card">
    <div class="photo" onclick="openProduct(${p.index})"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy"><span class="tag">Товар OTD</span></div>
    <div class="info">
     <div class="category">${esc(p.category)}</div>
@@ -185,6 +309,27 @@ function renderProducts(){
    </div>
   </article>`).join(''):
   '<div class="empty">За вашим запитом товарів не знайдено. Спробуйте іншу назву або категорію.</div>';
+
+ let pagination=document.getElementById('pagination');
+
+ if(!pagination){
+  pagination=document.createElement('div');
+  pagination.id='pagination';
+  document.getElementById('products').after(pagination);
+ }
+
+ pagination.innerHTML=totalPages>1?`
+  <div class="pagination">
+   <button onclick="renderProducts(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>
+   ${Array.from({length:totalPages},(_,i)=>i+1).map(n=>`
+    <button class="${n===currentPage?'active':''}" onclick="renderProducts(${n})">${n}</button>
+   `).join('')}
+   <button onclick="renderProducts(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>›</button>
+  </div>
+  <div style="text-align:center;color:var(--muted);font-size:13px">
+   Сторінка ${currentPage} з ${totalPages} · Усього товарів: ${list.length}
+  </div>
+ `:'';
 }
 
 let currentProductPhotos=[];
